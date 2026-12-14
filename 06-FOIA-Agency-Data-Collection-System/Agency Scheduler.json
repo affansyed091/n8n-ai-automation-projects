@@ -1,0 +1,533 @@
+{
+  "name": "Agency Scheduler",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -480,
+        -64
+      ],
+      "id": "684440d3-e38b-4993-9fe6-c1b8617dd103",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1xYqd4b74yk0uxbFGrsDzW8W8f0XeZq3xZzinHmGeMcc",
+          "mode": "list",
+          "cachedResultName": "FOIA Agency Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xYqd4b74yk0uxbFGrsDzW8W8f0XeZq3xZzinHmGeMcc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Agencies",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xYqd4b74yk0uxbFGrsDzW8W8f0XeZq3xZzinHmGeMcc/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -256,
+        -64
+      ],
+      "id": "2804ea1b-92ca-4a6e-975f-bf63c6ea8e8a",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oqpIWhozH44B1RD6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "97adcb3c-21cb-424a-a60e-b56a902f5512",
+              "leftValue": "={{ $json.collection_status }}",
+              "rightValue": "complete",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -32,
+        -64
+      ],
+      "id": "822a9193-ab8b-4685-8ef1-a4729e04da5f",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        224,
+        -64
+      ],
+      "id": "9edee9c4-6831-4db7-9506-c0a20c791850",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.collection_status }}",
+                    "rightValue": "due",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "fae84b83-5b85-4c8b-88c0-f9172ec05c4d"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ebb0d10e-58ae-4c7f-9dd2-1b33de3f5ca9",
+                    "leftValue": "={{ $json.collection_status }}",
+                    "rightValue": "ready_for_stage2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "08c7e26e-999f-4861-a191-36563e7aa3d2",
+                    "leftValue": "={{ $json.collection_status }}",
+                    "rightValue": "ready_for_stage3",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3d291e44-3d3b-4c60-8b56-f290d6c65260",
+                    "leftValue": "={{ $json.collection_status }}",
+                    "rightValue": "awaiting_foia",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        -64
+      ],
+      "id": "f09f981d-b712-4092-aaec-6353aa5af5f7",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "VMGT7uBhdevw8r75",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/VMGT7uBhdevw8r75",
+          "cachedResultName": "2 - Web Collection"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agency_id": "={{ $json.agency_id }}",
+            "agency_name": "={{ $json.agency_name }}",
+            "known_source_url": "={{ $json.known_source_url }}",
+            "known_source_type": "={{ $json.known_source_type }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "agency_id",
+              "displayName": "agency_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "agency_name",
+              "displayName": "agency_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "known_source_url",
+              "displayName": "known_source_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "known_source_type",
+              "displayName": "known_source_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        784,
+        -288
+      ],
+      "id": "c324cc24-8ced-4a58-8c5d-10d10cf0329f",
+      "name": "Call '2 - Web Collection'"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "DbFu99GsxKNBMTiE",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DbFu99GsxKNBMTiE",
+          "cachedResultName": "3 - FOIA Email"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agency_id": "={{ $json.agency_id }}",
+            "agency_name": "={{ $json.agency_name }}",
+            "foia_email": "={{ $json.foia_email }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "agency_id",
+              "displayName": "agency_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "agency_name",
+              "displayName": "agency_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "foia_email",
+              "displayName": "foia_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        816,
+        -64
+      ],
+      "id": "89fcea68-0ada-4d60-9c78-dcbb2e08482c",
+      "name": "Call '3 - FOIA Email'"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "aTkGuyWubDod4Evj",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/aTkGuyWubDod4Evj",
+          "cachedResultName": "5 - Stage 3 - FOIA Portal"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "foia_portal_url": "={{ $json.foia_portal_url }}",
+            "agency_id": "={{ $json.agency_id }}",
+            "agency_name": "={{ $json.agency_name }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "agency_id",
+              "displayName": "agency_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "agency_name",
+              "displayName": "agency_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "foia_portal_url",
+              "displayName": "foia_portal_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        800,
+        128
+      ],
+      "id": "8fb95d1a-8761-4c82-9c2d-0eea1252ee0e",
+      "name": "Call '5 - Stage 3 - FOIA Portal'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Call '2 - Web Collection'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call '3 - FOIA Email'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call '5 - Stage 3 - FOIA Portal'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call '2 - Web Collection'": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call '3 - FOIA Email'": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call '5 - Stage 3 - FOIA Portal'": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8e5b4ef2-cac8-4bbb-aa4b-11fef6a02421",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c2e7e96f032f4c2449809f3b4b556a8fb563d5a205b48959f577013b8784c15f"
+  },
+  "nodeGroups": [],
+  "id": "NWe4BJzBFU5KwaaT",
+  "tags": []
+}

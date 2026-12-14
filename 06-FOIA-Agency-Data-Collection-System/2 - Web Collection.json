@@ -1,0 +1,831 @@
+{
+  "name": "2 - Web Collection",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "agency_id"
+            },
+            {
+              "name": "agency_name"
+            },
+            {
+              "name": "known_source_url"
+            },
+            {
+              "name": "known_source_type"
+            }
+          ]
+        }
+      },
+      "id": "0e72c1ff-1a23-422d-ae9e-4236a1f980b5",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -880,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "37ff120b-997e-4838-af26-9a32263ae305",
+              "leftValue": "={{ $json.known_source_url }}",
+              "rightValue": "Has Known Source?",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "20997d19-60b3-433d-95c7-c6ac5166c848",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -656,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=",
+        "options": {}
+      },
+      "id": "c51303d8-c590-424a-b4b5-9b1658dcbcdd",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -464,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://www.google.com/search?q=' + encodeURIComponent($json.agency_name + ' open data spend transparency portal') }}",
+        "options": {}
+      },
+      "id": "9d6337c6-6023-4bb4-9e32-f336830cfed3",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -464,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e316c7a3-e471-4a0f-90b2-20aecfc1b777",
+              "leftValue": "={{ $json.data.toString().toLowerCase() }}",
+              "rightValue": "expenditure",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -240,
+        -176
+      ],
+      "id": "170ff2d4-a0ed-4a4f-9111-3ab99d83807f",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "32de6758-507a-4eed-a3d2-abf16e9086a5",
+              "name": "agency_id",
+              "value": "={{ $('When Executed by Another Workflow').item.json.agency_id }}",
+              "type": "string"
+            },
+            {
+              "id": "c84177e4-79d0-4587-ad7e-1ade2b12a885",
+              "name": "collection_status",
+              "value": "data_found",
+              "type": "string"
+            },
+            {
+              "id": "df011cb2-e711-4572-8d52-f7277ee7da82",
+              "name": "source",
+              "value": "={{ $('When Executed by Another Workflow').item.json.known_source_url || 'discovered_via_search' }}",
+              "type": "string"
+            },
+            {
+              "id": "f02d2855-cf6b-439e-ad22-ad995e77dabb",
+              "name": "collection_method",
+              "value": "web",
+              "type": "string"
+            },
+            {
+              "id": "b7feab5d-000b-4732-847d-e7cd095568f1",
+              "name": "raw_data",
+              "value": "={{ $json.data.toString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -16,
+        -240
+      ],
+      "id": "47a6c39e-0a0a-455d-b37e-a6db82973856",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2f8b2a50-2d73-40d4-9e82-a751b5c22941",
+              "name": "agency_id",
+              "value": "={{ $('When Executed by Another Workflow').item.json.agency_id }}",
+              "type": "string"
+            },
+            {
+              "id": "6d9e4968-2c25-4cd2-aa88-649d333524d3",
+              "name": "collection_status",
+              "value": "ready_for_stage2",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -16,
+        -80
+      ],
+      "id": "f639a70c-c3fe-4049-8feb-0a74d05bccbe",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1xYqd4b74yk0uxbFGrsDzW8W8f0XeZq3xZzinHmGeMcc",
+          "mode": "list",
+          "cachedResultName": "FOIA Agency Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xYqd4b74yk0uxbFGrsDzW8W8f0XeZq3xZzinHmGeMcc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Agencies",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xYqd4b74yk0uxbFGrsDzW8W8f0XeZq3xZzinHmGeMcc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agency_id": "={{ $json.agency_id }}",
+            "collection_status": "={{ $json.collection_status }}"
+          },
+          "matchingColumns": [
+            "agency_id"
+          ],
+          "schema": [
+            {
+              "id": "agency_id",
+              "displayName": "agency_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "agency_name",
+              "displayName": "agency_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "collection_status",
+              "displayName": "collection_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_collection_date",
+              "displayName": "last_collection_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "known_source_url",
+              "displayName": "known_source_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "known_source_type",
+              "displayName": "known_source_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "foia_email",
+              "displayName": "foia_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "foia_portal_url",
+              "displayName": "foia_portal_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "request_status",
+              "displayName": "request_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "request_date",
+              "displayName": "request_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "response_deadline",
+              "displayName": "response_deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "follow_up_count",
+              "displayName": "follow_up_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "last_follow_up_date",
+              "displayName": "last_follow_up_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "next_eligible_date",
+              "displayName": "next_eligible_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "manual_review_status",
+              "displayName": "manual_review_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "collection_method",
+              "displayName": "collection_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        -48
+      ],
+      "id": "2ce936d5-b4f9-4af8-bca2-7e55043cfd41",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oqpIWhozH44B1RD6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1xYqd4b74yk0uxbFGrsDzW8W8f0XeZq3xZzinHmGeMcc",
+          "mode": "list",
+          "cachedResultName": "FOIA Agency Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xYqd4b74yk0uxbFGrsDzW8W8f0XeZq3xZzinHmGeMcc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Agencies",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xYqd4b74yk0uxbFGrsDzW8W8f0XeZq3xZzinHmGeMcc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "collection_status": "data_found",
+            "last_collection_date": "={{ $now.toISODate() }}",
+            "collection_method": "={{ $json.collection_method }}",
+            "agency_id": "={{ $json.agency_id }}"
+          },
+          "matchingColumns": [
+            "agency_id"
+          ],
+          "schema": [
+            {
+              "id": "agency_id",
+              "displayName": "agency_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "agency_name",
+              "displayName": "agency_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "collection_status",
+              "displayName": "collection_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_collection_date",
+              "displayName": "last_collection_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "known_source_url",
+              "displayName": "known_source_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "known_source_type",
+              "displayName": "known_source_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "foia_email",
+              "displayName": "foia_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "foia_portal_url",
+              "displayName": "foia_portal_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "request_status",
+              "displayName": "request_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "request_date",
+              "displayName": "request_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "response_deadline",
+              "displayName": "response_deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "follow_up_count",
+              "displayName": "follow_up_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_follow_up_date",
+              "displayName": "last_follow_up_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "next_eligible_date",
+              "displayName": "next_eligible_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "manual_review_status",
+              "displayName": "manual_review_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "collection_method",
+              "displayName": "collection_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        -240
+      ],
+      "id": "5d3cbc74-a8cc-4bf3-9d2f-d7dd4ce6df8a",
+      "name": "Update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oqpIWhozH44B1RD6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ZBUe9Ye9kZjgA6ID",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ZBUe9Ye9kZjgA6ID",
+          "cachedResultName": "6 - Common Pipeline - Extract and Validate"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agency_id": "={{ $json.agency_id }}",
+            "source": "={{ $json.source }}",
+            "collection_method": "={{ $json.collection_method }}",
+            "raw_data": "={{ $json.raw_data }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "agency_id",
+              "displayName": "agency_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "collection_method",
+              "displayName": "collection_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "raw_data",
+              "displayName": "raw_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        432,
+        -240
+      ],
+      "id": "db15c298-0ff5-403e-8e33-4110f1cc37dc",
+      "name": "Call '6 - Common Pipeline - Extract and Validate'"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "agency_id": "TEST001",
+          "agency_name": "Test City Water Authority",
+          "known_source_url": "",
+          "known_source_type": ""
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Call '6 - Common Pipeline - Extract and Validate'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "08f64106-d40c-4876-83a6-33c6ada9957d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c2e7e96f032f4c2449809f3b4b556a8fb563d5a205b48959f577013b8784c15f"
+  },
+  "nodeGroups": [],
+  "id": "VMGT7uBhdevw8r75",
+  "tags": []
+}

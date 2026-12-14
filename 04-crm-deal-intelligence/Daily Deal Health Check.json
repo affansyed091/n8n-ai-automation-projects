@@ -1,0 +1,1329 @@
+{
+  "name": "Daily Deal Health Check",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "53ec6fe3-601f-454d-b3ff-d3638bf4713b",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appyI2SDD8rXj6ZFe",
+          "mode": "list",
+          "cachedResultName": "Deal Pipeline CRM",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbleCqsX1CA82wHVR",
+          "mode": "list",
+          "cachedResultName": "Deals",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe/tbleCqsX1CA82wHVR"
+        },
+        "filterByFormula": "AND({Stage} != 'Closed Won', {Stage} != 'Closed Lost')",
+        "options": {}
+      },
+      "id": "efc35af9-3377-4320-8b30-eec694b858c8",
+      "name": "Search records",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        528
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ebcJwocElYmFNOKz",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appyI2SDD8rXj6ZFe",
+          "mode": "list",
+          "cachedResultName": "Deal Pipeline CRM",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl9VTJb99LPEodb3",
+          "mode": "list",
+          "cachedResultName": "Agent Memory",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe/tbl9VTJb99LPEodb3"
+        },
+        "filterByFormula": "={Deal ID} = '{{ $('Loop Over Items').item.json.fields['Deal ID'] }}'",
+        "options": {}
+      },
+      "id": "3feef20f-f730-470a-aefd-c296e1172736",
+      "name": "Search records1",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        112
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ebcJwocElYmFNOKz",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0b769bd6-059a-4a15-b452-f948bf0dd461",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7e106e59-f617-4618-8cbd-6c2060e69123",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const memory = $input.first().json.fields;\nreturn [{\n  json: {\n    previousFlagCount: memory['Flag Count'] || 0,\n    previousActionHistory: memory['Action History'] || '',\n    previousRiskLevel: memory['Last Risk Level'] || 'Unknown',\n    memoryRecordId: $input.first().json.id,\n    hasMemory: true\n  }\n}];"
+      },
+      "id": "cf90da3c-a146-4148-b9cc-6d498e78c11b",
+      "name": "Code in JavaScript1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    previousFlagCount: 0,\n    previousActionHistory: '',\n    previousRiskLevel: 'None',\n    memoryRecordId: null,\n    hasMemory: false\n  }\n}];"
+      },
+      "id": "e299ab7b-20ad-4eda-94df-d638d5f0ecc8",
+      "name": "Code in JavaScript2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "6dd00ff0-f203-41e3-bd45-ab17a9a87013",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        528
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "cbdf4a1f-dd5e-4585-95a7-6aaab7c850ba",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1344,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a rules-based classification system. You do not reason, negotiate, or second-guess. You ONLY apply the exact rules given, in exact order, with no exceptions.\n\nContact: {{ $('Loop Over Items').item.json.fields['Contact Name'] }}\nCompany: {{ $('Loop Over Items').item.json.fields['Company'] }}\nDeal Value: {{ $('Loop Over Items').item.json.fields['Deal Value'] }}\nStage: {{ $('Loop Over Items').item.json.fields['Stage'] }}\nLast Contact Date: {{ $('Loop Over Items').item.json.fields['Last Contact Date'] }}\nToday: {{ $now.format('yyyy-MM-dd') }}\nTimes Previously Flagged: {{ $('Loop Over Items').item.json.fields['Times Flagged'] || 0 }}\nPrevious Risk Level (from last check): {{ $json.previousRiskLevel }}\nPrevious Flag Count: {{ $json.previousFlagCount }}\nPrevious Action History: {{ $json.previousActionHistory || 'No prior history' }}\n\nEXECUTE THESE STEPS IN ORDER. DO NOT SKIP. DO NOT RECONSIDER A PREVIOUS STEP.\n\nSTEP 1: Calculate daysSinceContact = (Today - Last Contact Date), as a whole number of days.\n\nSTEP 2: Set riskLevel using ONLY this table — find the matching row and STOP, do not consider anything else:\n| daysSinceContact | riskLevel |\n| 0-5 | Healthy |\n| 6-14 | At Risk |\n| 15+ | Going Cold |\n\nSTEP 3: Set recommendedAction using ONLY this table — match riskLevel from Step 2, do not change it:\n| riskLevel | recommendedAction |\n| Healthy | none |\n| At Risk (Deal Value < 10000) | slack_only |\n| At Risk (Deal Value >= 10000) | slack_and_email |\n| Going Cold (Times Previously Flagged < 2) | slack_and_email |\n| Going Cold (Times Previously Flagged >= 2) | urgent_escalation |\n\nSTEP 3.5: Check for stagnation. If Previous Risk Level equals the current riskLevel calculated in STEP 2, AND this is not the first check (Previous Flag Count > 0), the situation has not improved since last time. Note this in your reasoning.\n\nSTEP 4: Write reasoning as ONE factual sentence stating the day count and which table row applied. No opinions, no alternative interpretations, no hedging language like \"however\" or \"yet\" or \"although.\"Write reasoning as ONE factual sentence stating the day count and which table row applied. If stagnation was detected in STEP 3.5, add a second sentence noting \"This deal was already at [previous risk level] on the last check and has not improved.\"\n\nSTEP 5: Write reengagementEmail:\n- If recommendedAction is \"none\": set reengagementEmail to an empty string \"\".\n- If recommendedAction is ANY OTHER value (slack_only, slack_and_email, urgent_escalation): you MUST write a complete, real email of 2-3 sentences, referencing the Contact name and Company by name. This field CANNOT be empty in these cases — an empty string here is an error.\n\nCRITICAL OUTPUT RULE: Respond with the raw JSON object ONLY. Do NOT include any explanation, preamble, step-by-step working, markdown code fences, or any text before or after the JSON. Your entire response must start with { and end with }.\n\nEXAMPLE OUTPUT (this example shows an At Risk case — study the reengagementEmail field carefully, it must be filled in like this whenever recommendedAction is not \"none\"):\n\n{\n  \"daysSinceContact\": 8,\n  \"riskLevel\": \"At Risk\",\n  \"recommendedAction\": \"slack_only\",\n  \"reasoning\": \"8 days since last contact, which falls in the 6-14 day range, so riskLevel is At Risk.\",\n  \"actionReasoning\": \"riskLevel is At Risk and Deal Value is under 10000, so recommendedAction is slack_only per the rule table.\",\n  \"reengagementEmail\": \"Hi Sara, just wanted to check in on the BizSoft proposal we discussed. Are you still interested in moving forward? Happy to answer any questions you might have.\"\n}\n\nCRITICAL: Your entire response must be ONLY the JSON object. Do not write \"Here is the result\" or \"To execute this\" or any other text before or after the JSON. Start your response with { and end with }.",
+        "batching": {}
+      },
+      "id": "3981112b-e407-44ca-bd72-f03c2f5de03a",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1568,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "id": "a954538f-861d-4236-a77b-7061c348e794",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1648,
+        336
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "kRXegPj6KFq91CRx",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiText = $input.first().json.text;\n\n// Extract just the JSON object, even if AI added extra text around it\nconst jsonMatch = aiText.match(/\\{[\\s\\S]*\\}/);\nif (!jsonMatch) {\n  throw new Error('No JSON found in AI response: ' + aiText);\n}\n\nconst cleaned = jsonMatch[0];\nconst parsed = JSON.parse(cleaned);\nconst deal = $('Loop Over Items').item.json.fields;\n\nlet action = (parsed.recommendedAction || '').toLowerCase().trim();\nif (!['none', 'slack_only', 'slack_and_email', 'urgent_escalation'].includes(action)) {\n  action = parsed.riskLevel === 'Healthy' ? 'none' : 'slack_and_email';\n}\n\nreturn [{\n  json: {\n    dealId: deal['Deal ID'],\n    contactName: deal['Contact Name'],\n    contactEmail: deal['Contact Email'],\n    company: deal['Company'],\n    dealValue: deal['Deal Value'],\n    stage: deal['Stage'],\n    repEmail: deal['Rep Email'],\n    riskLevel: parsed.riskLevel,\n    reasoning: parsed.reasoning,\n    recommendedAction: action,\n    actionReasoning: parsed.actionReasoning,\n    reengagementEmail: parsed.reengagementEmail,\n    timesFlagged: (deal['Times Flagged'] || 0) + (parsed.riskLevel !== 'Healthy' ? 1 : 0),\n    recordId: $('Loop Over Items').item.json.id\n  }\n}];"
+      },
+      "id": "468d6c5e-1bcb-44f1-abbc-1b87ae149515",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appyI2SDD8rXj6ZFe",
+          "mode": "list",
+          "cachedResultName": "Deal Pipeline CRM",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbleCqsX1CA82wHVR",
+          "mode": "list",
+          "cachedResultName": "Deals",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe/tbleCqsX1CA82wHVR"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.recordId }}",
+            "Risk Level": "={{ $json.riskLevel }}",
+            "Last Action Taken ": "={{ $('Code in JavaScript').item.json.recommendedAction }}",
+            "Times Flagged": "={{ $('Code in JavaScript').item.json.timesFlagged }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Deal ID",
+              "displayName": "Deal ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Contact Name",
+              "displayName": "Contact Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Contact Email",
+              "displayName": "Contact Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Deal Value",
+              "displayName": "Deal Value",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Stage",
+              "displayName": "Stage",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "New",
+                  "value": "New"
+                },
+                {
+                  "name": "Contacted",
+                  "value": "Contacted"
+                },
+                {
+                  "name": "Proposal",
+                  "value": "Proposal"
+                },
+                {
+                  "name": "Negotiation",
+                  "value": "Negotiation"
+                },
+                {
+                  "name": "Closed Won",
+                  "value": "Closed Won"
+                },
+                {
+                  "name": "Closed Lost",
+                  "value": "Closed Lost"
+                }
+              ],
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Last Contact Date",
+              "displayName": "Last Contact Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Risk Level",
+              "displayName": "Risk Level",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "At Risk",
+                  "value": "At Risk"
+                },
+                {
+                  "name": "Going Cold",
+                  "value": "Going Cold"
+                },
+                {
+                  "name": "Healthy",
+                  "value": "Healthy"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Rep Email",
+              "displayName": "Rep Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Date Created",
+              "displayName": "Date Created",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Stage History",
+              "displayName": "Stage History",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Times Flagged",
+              "displayName": "Times Flagged",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last Action Taken ",
+              "displayName": "Last Action Taken ",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "a70e8ef2-7ef7-48ab-89b2-e52ed1c0e071",
+      "name": "Update record",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2144,
+        112
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ebcJwocElYmFNOKz",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "14bc9443-c787-4d05-9444-a26c3931a2c8",
+              "leftValue": "={{ $json.memoryRecordId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "13d6259d-bd73-4045-bc42-1d4c87ec8240",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2368,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appyI2SDD8rXj6ZFe",
+          "mode": "list",
+          "cachedResultName": "Deal Pipeline CRM",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl9VTJb99LPEodb3",
+          "mode": "list",
+          "cachedResultName": "Agent Memory",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe/tbl9VTJb99LPEodb3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.memoryRecordId }}",
+            "Flag Count": "={{ $('Code in JavaScript').item.json.timesFlagged }}",
+            "Last Checked Date": "={{ $now.format('yyyy-MM-dd') }}",
+            "Last Risk Level": "={{ $('Code in JavaScript').item.json.riskLevel }}",
+            "Action History": "={{ $json.previousActionHistory }} | {{ $now.format('yyyy-MM-dd') }}: {{ $('Code in JavaScript').item.json.recommendedAction }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Deal ID",
+              "displayName": "Deal ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Action History",
+              "displayName": "Action History",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Flag Count",
+              "displayName": "Flag Count",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last Checked Date",
+              "displayName": "Last Checked Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last Risk Level",
+              "displayName": "Last Risk Level",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Healthy",
+                  "value": "Healthy"
+                },
+                {
+                  "name": " At Risk",
+                  "value": " At Risk"
+                },
+                {
+                  "name": "Going Cold",
+                  "value": "Going Cold"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5d7fd706-38b2-4162-8cc0-b7c41899c668",
+      "name": "Update record1",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        48
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ebcJwocElYmFNOKz",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "output": "={{ (() => {\n  const action = ($('Code in JavaScript').item.json.recommendedAction || '').toLowerCase().trim();\n  if (action === 'none') return 0;\n  if (action === 'slack_only') return 1;\n  if (action === 'slack_and_email') return 2;\n  return 3;\n})() }}"
+      },
+      "id": "e9b35419-05e8-45fe-9a52-56cbb24fe2d8",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2816,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BGKQ5GAH3",
+          "mode": "list",
+          "cachedResultName": "deals-alert"
+        },
+        "text": "=⚠️ Deal at risk: {{ $('Code in JavaScript').item.json.company }}\n\nContact: {{ $('Code in JavaScript').item.json.contactName }}\nValue: ${{ $('Code in JavaScript').item.json.dealValue }}\nStage: {{ $('Code in JavaScript').item.json.stage }}\nRisk: {{ $('Code in JavaScript').item.json.riskLevel }}\n\nWhy: {{ $('Code in JavaScript').item.json.reasoning }}\nAction taken: Slack alert only (deal value under $10,000)\n\n⚠️ Deal at risk: {{ $('Code in JavaScript').item.json.company }}\n\nContact: {{ $('Code in JavaScript').item.json.contactName }}\nValue: ${{ $('Code in JavaScript').item.json.dealValue }}\nStage: {{ $('Code in JavaScript').item.json.stage }}\nRisk: {{ $('Code in JavaScript').item.json.riskLevel }}\n\nWhy: {{ $('Code in JavaScript').item.json.reasoning }}\nSuggested re-engagement email drafted — check your inbox.",
+        "otherOptions": {}
+      },
+      "id": "a2c87c15-4dfc-4257-8a12-9bc10e10a4e8",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        3184,
+        -80
+      ],
+      "webhookId": "e90f0deb-e994-4795-aa2c-3ed8a84467e1",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "vSFruepgfaZg0ZTo",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "notarealemail@@@invalid",
+        "subject": "=Draft re-engagement email for {{ $('Code in JavaScript').item.json.company }}",
+        "message": "=<p>Hi,</p>\n\n<p>This deal needs attention: <strong>{{ $('Code in JavaScript').item.json.contactName }}</strong> at <strong>{{ $('Code in JavaScript').item.json.company }}</strong> ({{ $('Code in JavaScript').item.json.riskLevel }})</p>\n\n<p><strong>Here's a drafted re-engagement email you can send:</strong></p>\n\n<p style=\"background:#f4f4f4; padding:12px; border-left:4px solid #1a5276;\">\n{{ $('Code in JavaScript').item.json.reengagementEmail }}\n</p>\n\n<p>Review and send when ready.</p>",
+        "options": {}
+      },
+      "id": "a46e8ffa-ae3e-40af-978d-6c7cadd7b705",
+      "name": "Send a message1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3408,
+        240
+      ],
+      "webhookId": "f00aae38-0bc4-4cb7-be38-b46d3a159c3e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MzScDJSD1N1kWTVK",
+          "name": "Gmail OAuth2 API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BHL99NA56",
+          "mode": "list",
+          "cachedResultName": "urgent-deals"
+        },
+        "text": "=🚨🚨 URGENT ESCALATION 🚨🚨\n\nDeal: {{ $('Code in JavaScript').item.json.company }}\nContact: {{ $('Code in JavaScript').item.json.contactName }}\nValue: ${{ $('Code in JavaScript').item.json.dealValue }}\nStage: {{ $('Code in JavaScript').item.json.stage }}\nRisk: {{ $('Code in JavaScript').item.json.riskLevel }} — Flagged {{ $('Code in JavaScript').item.json.timesFlagged }} times\n\nWhy urgent: {{ $('Code in JavaScript').item.json.actionReasoning }}\n\nThis deal has been flagged multiple times with no improvement. Immediate manager attention required.",
+        "otherOptions": {}
+      },
+      "id": "3ed394aa-3760-40de-be95-e9090ec9bdaa",
+      "name": "Send a message2",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        3040,
+        368
+      ],
+      "webhookId": "cedd5cb7-71e1-4d09-9513-f320dce960d7",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "vSFruepgfaZg0ZTo",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "affanshaxx091@gmail.com",
+        "subject": "=🚨 Urgent: {{ $('Code in JavaScript').item.json.company }} deal needs immediate attention",
+        "message": "=<p style=\"color:#c0392b; font-weight:bold;\">URGENT ESCALATION</p>\n\n<p>The deal with <strong>{{ $('Code in JavaScript').item.json.company }}</strong> has been flagged <strong>{{ $('Code in JavaScript').item.json.timesFlagged }} times</strong> and shows no improvement.</p>\n\n<p><strong>Contact:</strong> {{ $('Code in JavaScript').item.json.contactName }}<br>\n<strong>Value:</strong> ${{ $('Code in JavaScript').item.json.dealValue }}<br>\n<strong>Risk Level:</strong> {{ $('Code in JavaScript').item.json.riskLevel }}</p>\n\n<p><strong>Why this is urgent:</strong><br>\n{{ $('Code in JavaScript').item.json.actionReasoning }}</p>\n\n<p><strong>Suggested email if you want to reach out directly:</strong></p>\n<p style=\"background:#fdecea; padding:12px; border-left:4px solid #c0392b;\">\n{{ $('Code in JavaScript').item.json.reengagementEmail }}\n</p>\n\n<p>Consider escalating this to a manager or trying a different outreach channel (phone call instead of email).</p>",
+        "options": {}
+      },
+      "id": "3d47a5f0-0a71-4998-a030-16903c076bbe",
+      "name": "Send a message3",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3264,
+        608
+      ],
+      "webhookId": "4d2d07fa-f7b4-487b-b425-d4744e97eafa",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MzScDJSD1N1kWTVK",
+          "name": "Gmail OAuth2 API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appyI2SDD8rXj6ZFe",
+          "mode": "list",
+          "cachedResultName": "Deal Pipeline CRM",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl9VTJb99LPEodb3",
+          "mode": "list",
+          "cachedResultName": "Agent Memory",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe/tbl9VTJb99LPEodb3"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Deal ID": "={{ $('Code in JavaScript').item.json.dealId }}",
+            "Company": "={{ $('Code in JavaScript').item.json.company }}",
+            "Flag Count": "={{ $('Code in JavaScript').item.json.timesFlagged }}",
+            "Last Checked Date": "={{ new Date().toISOString().split('T')[0] }}",
+            "Last Risk Level": "={{ (() => {\n  const val = ($('Code in JavaScript').item.json.riskLevel || '').trim();\n  if (val === 'Healthy') return 'Healthy';\n  if (val === 'At Risk') return 'At Risk';\n  if (val === 'Going Cold') return 'Going Cold';\n  return 'At Risk'; // safe fallback\n})() }}",
+            "Action History": "={{ $now.format('yyyy-MM-dd') }}: {{ $('Code in JavaScript').item.json.recommendedAction }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Deal ID",
+              "displayName": "Deal ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Action History",
+              "displayName": "Action History",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Flag Count",
+              "displayName": "Flag Count",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last Checked Date",
+              "displayName": "Last Checked Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last Risk Level",
+              "displayName": "Last Risk Level",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Healthy",
+                  "value": "Healthy"
+                },
+                {
+                  "name": "At Risk",
+                  "value": "At Risk"
+                },
+                {
+                  "name": "Going Cold",
+                  "value": "Going Cold"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "a3aaafe3-7e0e-4679-a5ad-efc66aab84ac",
+      "name": "Create a record",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        240
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ebcJwocElYmFNOKz",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ba08c689-3e93-4f16-a2f7-9a68a158d174",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3616,
+        304
+      ],
+      "id": "355fb31c-51e4-4f0c-bb68-eea6e3646e4b",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3824,
+        160
+      ],
+      "id": "a7578979-4766-4b6a-94a1-6e75e7c25bce",
+      "name": "Wait",
+      "webhookId": "38f2882f-eefe-41eb-b9b7-8dbe4de2aff0"
+    },
+    {
+      "parameters": {
+        "sendTo": "affanshaxx091@gmail.com",
+        "subject": "=Draft re-engagement email for {{ $('Code in JavaScript').item.json.company }}",
+        "message": "=<p>Hi\n,</p>  <p>This deal needs attention: <strong>{{ $('Code in JavaScript').item.json.contactName }}</strong> at <strong>{{ $('Code in JavaScript').item.json.company }}</strong> ({{ $('Code in JavaScript').item.json.riskLevel }})</p>  <p><strong>Here's a drafted re-engagement email you can send:</strong></p>  <p style=\"background:#f4f4f4; padding:12px; border-left:4px solid #1a5276;\"> {{ $('Code in JavaScript').item.json.reengagementEmail }} </p>  <p>Review and send when ready.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4032,
+        160
+      ],
+      "id": "0f91ce12-4ce8-4801-9f16-fd03576d01d7",
+      "name": "Send a message4",
+      "webhookId": "591cdb68-6c6b-497b-87f2-323659ca4e8f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MzScDJSD1N1kWTVK",
+          "name": "Gmail OAuth2 API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BDQNU1M50",
+          "mode": "list",
+          "cachedResultName": "general-support"
+        },
+        "text": "=🔴 AUTOMATION FAILURE  Failed to send re-engagement email for {{ $('Code in JavaScript').item.json.company }} after 2 attempts.  Contact: {{ $('Code in JavaScript').item.json.contactName }} Error: {{ $json.error }}  ⚠️ Manual follow-up needed — please send this email directly:  {{ $('Code in JavaScript').item.json.reengagementEmail }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        4272,
+        112
+      ],
+      "id": "0cb6abe3-074a-4e8d-acfb-397de8e65bc3",
+      "name": "Send a message5",
+      "webhookId": "987bf4f7-7c17-4348-9f11-c6c687eb14c8",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "vSFruepgfaZg0ZTo",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Search records1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update record": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Update record1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update record1": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Send a message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message3": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Send a message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message4": {
+      "main": [
+        [
+          {
+            "node": "Send a message5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "7bf29d8c-7c9b-4b87-ba5d-42b61065e753",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3697afb7181098afa56e7c4f802748cc0f528c3b5c46d8ca93ec809506f37ac4"
+  },
+  "nodeGroups": [],
+  "id": "Lk8Y6l0U5VZpxYOC",
+  "tags": []
+}

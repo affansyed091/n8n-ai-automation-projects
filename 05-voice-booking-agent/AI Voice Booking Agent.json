@@ -1,0 +1,516 @@
+{
+  "name": "AI Voice Booking Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-test",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        672
+      ],
+      "id": "782aa9fb-a20d-4a32-9a0f-1bd6fc67b7ee",
+      "name": "Webhook",
+      "webhookId": "b2eea41e-9e4a-40a6-987a-b76b5225e0e1"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "affanshaxx091@gmail.com",
+          "mode": "list",
+          "cachedResultName": "affanshaxx091@gmail.com"
+        },
+        "start": "={{ $('Code in JavaScript1').item.json.startTime }}",
+        "end": "={{ DateTime.fromISO($('Code in JavaScript1').item.json.startTime).plus({ minutes: 15 }).toISO() }}",
+        "additionalFields": {
+          "summary": "=={{ $('Code in JavaScript1').item.json.service }} - {{ $('Code in JavaScript1').item.json.name }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        528
+      ],
+      "id": "0ad90714-8e8b-45a1-909c-38b8b651ece3",
+      "name": "Create an event"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"results\": [\n    {\n      \"toolCallId\": \"={{ $json.toolCallId }}\",\n      \"result\": \"Appointment successfully scheduled.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1888,
+        688
+      ],
+      "id": "5e791292-0cc3-4781-9027-7f7e8574b444",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "value": "appD9H5jM9aJNRRcq",
+          "mode": "list",
+          "cachedResultName": "Project1",
+          "cachedResultUrl": "https://airtable.com/appD9H5jM9aJNRRcq"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl2xI4AXCpmpnO0y",
+          "mode": "list",
+          "cachedResultName": "Imported table",
+          "cachedResultUrl": "https://airtable.com/appD9H5jM9aJNRRcq/tbl2xI4AXCpmpnO0y"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "﻿Caller Name": "={{ $('Code in JavaScript1').item.json.name }}",
+            "Phone Number": "={{ $('Code in JavaScript1').item.json.phone }}",
+            "Service Requested": "={{ $('Code in JavaScript1').item.json.service }}",
+            "Appointment Date/Time": "={{ $('Code in JavaScript1').item.json.startTime }}",
+            "Status": "Booked"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "﻿Caller Name",
+              "displayName": "﻿Caller Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Service Requested",
+              "displayName": "Service Requested",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Appointment Date/Time",
+              "displayName": "Appointment Date/Time",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Call date",
+              "displayName": "Call date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        544
+      ],
+      "id": "1839305b-10fa-4af6-88e5-9a1e383fb8de",
+      "name": "Create or update a record"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appD9H5jM9aJNRRcq",
+          "mode": "list",
+          "cachedResultName": "Project1",
+          "cachedResultUrl": "https://airtable.com/appD9H5jM9aJNRRcq"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl2xI4AXCpmpnO0y",
+          "mode": "list",
+          "cachedResultName": "Imported table",
+          "cachedResultUrl": "https://airtable.com/appD9H5jM9aJNRRcq/tbl2xI4AXCpmpnO0y"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "Needs Human Follow-up",
+            "﻿Caller Name": "={{ $('Code in JavaScript1').item.json.name }}",
+            "Service Requested": "={{ $('Code in JavaScript1').item.json.service }}",
+            "Phone Number": "={{ $('Code in JavaScript1').item.json.phone }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "﻿Caller Name",
+              "displayName": "﻿Caller Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Service Requested",
+              "displayName": "Service Requested",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Appointment Date/Time",
+              "displayName": "Appointment Date/Time",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Call date",
+              "displayName": "Call date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        784
+      ],
+      "id": "266e42b9-5ce7-4cee-92f5-6dc22639589f",
+      "name": "Create a record"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nconst body = inputData.body || inputData;\nconst message = body.message || body;\n\nlet toolCall = null;\nif (message.toolCalls && message.toolCalls.length > 0) {\n  toolCall = message.toolCalls[0];\n} else if (message.toolCallList && message.toolCallList.length > 0) {\n  toolCall = message.toolCallList[0];\n} else if (message.toolWithToolCallList && message.toolWithToolCallList.length > 0) {\n  toolCall = message.toolWithToolCallList[0].toolCall || message.toolWithToolCallList[0];\n} else if (message.functionCall) {\n  toolCall = message.functionCall;\n}\n\nconst toolCallId = toolCall ? (toolCall.id || toolCall.toolCallId || \"default_id\") : \"default_id\";\nconst funcObj = toolCall ? (toolCall.function || toolCall) : {};\nlet rawArgs = Reflect.get(funcObj, 'arguments') || funcObj.parameters || {};\n\nif (typeof rawArgs === 'string') {\n  try { rawArgs = JSON.parse(rawArgs); } catch (e) { rawArgs = {}; }\n}\n\nreturn [{\n  json: {\n    toolCallId: toolCallId,\n    name: rawArgs.name || \"Unknown Caller\",\n    phone: rawArgs.phone || \"Not Provided\",\n    service: rawArgs.service || \"General Inquiry\",\n    startTime: rawArgs.startTime || null,\n    escalate: Boolean(rawArgs.escalate)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        672
+      ],
+      "id": "252b0939-6c84-4730-919c-d70bcb2a115b",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6d13e839-7258-4523-b4fb-98a9160c88df",
+              "leftValue": "={{ $json.escalate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "1a11de06-3d74-4cc7-b99b-540a73e5d813",
+              "leftValue": "={{ $json.startTime }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        976,
+        672
+      ],
+      "id": "d1efb96e-9acf-402d-ab47-34c2b647b50d",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "sendTo": "affanshaxx091@gmail.com",
+        "subject": "=📅 New Booking Confirmed: {{ $('Code in JavaScript1').item.json.name }}",
+        "message": "=You have received a new booking!  Client Details: • Name: {{ $('Code in JavaScript1').item.json.name }} • Phone: {{ $('Code in JavaScript1').item.json.phone }} • Service: {{ $('Code in JavaScript1').item.json.service }} • Time: {{ $('Code in JavaScript1').item.json.startTime }}  Status: Added to Google Calendar & Airtable CRM.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1632,
+        560
+      ],
+      "id": "849e0af4-4939-45df-9226-f47d3ace199e",
+      "name": "Send a message2",
+      "webhookId": "f6799b48-edf6-46e8-b3fb-38f85adaf579"
+    },
+    {
+      "parameters": {
+        "sendTo": "affanshaxx091@gmail.com",
+        "subject": "=🚨 URGENT: Human Escalation Required - {{ $('Code in JavaScript1').item.json.name }}",
+        "message": "=ATTENTION REQUIRED: A caller needs a human follow-up.  Caller Details: • Name: {{ $('Code in JavaScript1').item.json.name }} • Phone: {{ $('Code in JavaScript1').item.json.phone }} • Issue / Service Requested: {{ $('Code in JavaScript1').item.json.service }}  Action Needed: Please call this client back as soon as possible.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1504,
+        784
+      ],
+      "id": "150b415e-fe9b-4fae-8b94-4422d5c0d010",
+      "name": "Send a message3",
+      "webhookId": "edfb13bd-6d14-4e90-a54a-50a5c21e7546"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        [
+          {
+            "node": "Create or update a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or update a record": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Send a message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message3": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d5a0c01f-5e63-4deb-8655-2090b63fecb8",
+  "meta": {
+    "instanceId": "debc772bedd2f46ca1e90bff10ba8edb8dae5c82ddd21bf3f4d402243c6e87cd"
+  },
+  "nodeGroups": [],
+  "id": "9wJhKxvwIzN0hBpR",
+  "tags": []
+}

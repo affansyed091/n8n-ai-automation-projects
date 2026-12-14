@@ -1,0 +1,531 @@
+{
+  "name": "AI Research Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bd67bc58-2c76-476d-b93c-e804d2dc6bcf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -592,
+        -96
+      ],
+      "id": "962ce1f6-8afb-4147-ad67-1486cbef01e9",
+      "name": "Webhook",
+      "webhookId": "bd67bc58-2c76-476d-b93c-e804d2dc6bcf"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8ebd8ac4-dda0-40ff-b206-9c670856a456",
+              "leftValue": "={{ $json.body.topic }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "53dbd026-8eea-4640-8192-37903f181bd5",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b08d678c-c6cf-40fe-aeb8-305767e43ed4",
+              "leftValue": "={{ $json.body.format }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -384,
+        -96
+      ],
+      "id": "141c8925-629f-423b-a216-b91dde39fb16",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "api_key",
+              "value": "270715722f043fa0ea9c33bfbaf61742cc10a90dfccb5eae1d136b8597fc638f"
+            },
+            {
+              "name": "q",
+              "value": "={{ $('Webhook').item.json.body.topic }}"
+            },
+            {
+              "name": "num",
+              "value": "5"
+            },
+            {
+              "name": "engine",
+              "value": "google"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -160,
+        -128
+      ],
+      "id": "4a6bd911-8ada-43cf-901b-8b2fc604d7e9",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.first().json.organic_results;\n\nif (!results) {\n  return []; // Return an empty array if results are undefined\n}\nreturn results.slice(0, 3).map(result => ({\n  json: {\n    title: result.title,\n    url: result.link,\n    snippet: result.snippet,\n    topic: $('Webhook').first().json.body.topic,\n    email: $('Webhook').first().json.body.email,\n    format: $('Webhook').first().json.body.format\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        -96
+      ],
+      "id": "837af318-6ec3-45e3-87c9-70dd42a5a1fe",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=PMC11739231&rettype=xml&retmode=xml",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.5"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        -96
+      ],
+      "id": "cba9edda-d6c5-476d-88e0-64b82766563f",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        656,
+        -96
+      ],
+      "id": "79d1807b-c32c-4e15-af54-111c1dfb6063",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nconst htmlContent = input.data || '';\n\nconst cleanContent = htmlContent\n  .replace(/<script[^>]*>[\\s\\S]*?<\\/script>/gi, '')\n  .replace(/<style[^>]*>[\\s\\S]*?<\\/style>/gi, '')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/\\s+/g, ' ')\n  .trim()\n  .slice(0, 3000);\n\nconst result = {\n  url: input.url || '',\n  title: input.title || '',\n  content: cleanContent,\n  topic: input.topic || '',\n  email: input.email || '',\n  format: input.format || ''\n};\n\nreturn [{ json: result }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "450278ed-7223-4be3-adf9-497273b3e926",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert research analyst. Based on the following content gathered from multiple sources, create a comprehensive research report on the topic: {{ $('Webhook').item.json.body.topic }}\n\nSOURCE 1:\n{{ $input.all()[0].json.content }}\n\nSOURCE 2:\n{{ $input.all()[1].json.content }}\n\nSOURCE 3:\n{{ $input.all()[2].json.content }}\n\nGenerate a structured report with these exact sections:\n\n# {{ $('Webhook').item.json.body.topic }}\n\n## Executive Summary\n[2-3 paragraph overview]\n\n## Introduction\n[Background and context]\n\n## Key Findings\n[5-7 bullet points of main discoveries]\n\n## Detailed Analysis\n[In-depth analysis of the topic]\n\n## Advantages\n[Benefits and positive aspects]\n\n## Challenges\n[Limitations and challenges]\n\n## Conclusion\n[Final thoughts and future outlook]\n\n## References\n[List the source URLs]\n\nKeep the report professional, informative and between 800-1200 words.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        832,
+        -96
+      ],
+      "id": "0f1c59c8-86c4-4938-ada0-6d5d86492049",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        848,
+        96
+      ],
+      "id": "26f24ba9-f095-4629-ad0b-0695143d635b",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "argXpWvfvup6AWZx",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const reportContent = $input.first().json.text;\nconst topic = $('Webhook').first().json.body.topic;\nconst date = new Date().toLocaleDateString();\n\nconst htmlContent = `\n<!DOCTYPE html>\n<html>\n<head>\n<style>\n  body { font-family: Arial, sans-serif; margin: 40px; color: #333; line-height: 1.6; }\n  h1 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; }\n  h2 { color: #2980b9; margin-top: 30px; }\n  p { margin: 10px 0; }\n  .header { background: #3498db; color: white; padding: 20px; border-radius: 8px; margin-bottom: 30px; }\n  .date { color: #666; font-size: 14px; }\n</style>\n</head>\n<body>\n<div class=\"header\">\n  <h1>${topic}</h1>\n  <p class=\"date\">Generated on: ${date}</p>\n</div>\n${reportContent.replace(/\\n/g, '<br>').replace(/#{1,6}\\s/g, '<h2>').replace(/\\*\\*/g, '<strong>')}\n</body>\n</html>`;\n\nreturn [{\n  json: {\n    htmlContent: htmlContent,\n    topic: topic,\n    email: $('Webhook').first().json.body.email,\n    format: $('Webhook').first().json.body.format,\n    reportText: reportContent,\n    date: date\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "0bb74e16-6815-4e51-a610-218b2c7c16d7",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const reportContent = $('Basic LLM Chain').item.json.text;\nconst topic = $('Webhook').first().json.body.topic;\nconst date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });\n\n// Convert markdown-style content into clean HTML\nlet bodyHtml = reportContent\n  .replace(/^# .*/m, '') // remove the AI's own title line (we render our own)\n  .replace(/^## (.*)$/gm, '<h2>$1</h2>')\n  .replace(/^### (.*)$/gm, '<h3>$1</h3>')\n  .replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>')\n  .split('\\n')\n  .map(line => {\n    line = line.trim();\n    if (!line) return '';\n    if (line.startsWith('<h2') || line.startsWith('<h3')) return line;\n    if (line.startsWith('- ') || line.startsWith('* ')) return `<li>${line.slice(2)}</li>`;\n    return `<p>${line}</p>`;\n  })\n  .join('\\n')\n  .replace(/(<li>.*<\\/li>\\n?)+/g, match => `<ul>${match}</ul>`);\n\nconst htmlContent = `\n<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  @page { margin: 50px 45px; }\n  * { box-sizing: border-box; }\n  body {\n    font-family: 'Georgia', 'Times New Roman', serif;\n    color: #2b2b2b;\n    line-height: 1.75;\n    font-size: 15px;\n    margin: 0;\n  }\n  .cover {\n    padding: 60px 0 40px 0;\n    border-bottom: 4px solid #1a5276;\n    margin-bottom: 40px;\n  }\n  .cover .label {\n    font-family: 'Helvetica', 'Arial', sans-serif;\n    text-transform: uppercase;\n    letter-spacing: 2px;\n    font-size: 11px;\n    color: #1a5276;\n    font-weight: bold;\n    margin-bottom: 12px;\n  }\n  .cover h1 {\n    font-family: 'Helvetica', 'Arial', sans-serif;\n    font-size: 30px;\n    color: #14293d;\n    margin: 0 0 14px 0;\n    line-height: 1.3;\n  }\n  .cover .meta {\n    font-family: 'Helvetica', 'Arial', sans-serif;\n    font-size: 12px;\n    color: #7a7a7a;\n  }\n  h2 {\n    font-family: 'Helvetica', 'Arial', sans-serif;\n    font-size: 19px;\n    color: #1a5276;\n    margin-top: 36px;\n    margin-bottom: 14px;\n    padding-bottom: 8px;\n    border-bottom: 1px solid #dfe6ea;\n  }\n  h3 {\n    font-family: 'Helvetica', 'Arial', sans-serif;\n    font-size: 15px;\n    color: #34495e;\n    margin-top: 22px;\n    margin-bottom: 8px;\n  }\n  p { margin: 0 0 14px 0; text-align: justify; }\n  ul { margin: 0 0 16px 0; padding-left: 22px; }\n  li { margin-bottom: 8px; }\n  strong { color: #14293d; }\n  .footer {\n    margin-top: 50px;\n    padding-top: 16px;\n    border-top: 1px solid #dfe6ea;\n    font-family: 'Helvetica', 'Arial', sans-serif;\n    font-size: 10px;\n    color: #a0a0a0;\n    text-align: center;\n  }\n</style>\n</head>\n<body>\n\n  <div class=\"cover\">\n    <div class=\"label\">AI Research Report</div>\n    <h1>${topic}</h1>\n    <div class=\"meta\">Generated on ${date} &nbsp;·&nbsp; Prepared by AI Research Agent</div>\n  </div>\n\n  ${bodyHtml}\n\n  <div class=\"footer\">\n    This report was automatically generated and compiled by an AI research automation workflow.\n  </div>\n\n</body>\n</html>`;\n\nreturn [{\n  json: {\n    htmlContent: htmlContent,\n    topic: topic,\n    email: $('Webhook').first().json.body.email,\n    format: $('Webhook').first().json.body.format,\n    reportText: reportContent,\n    date: date\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        -96
+      ],
+      "id": "59ba89c9-1c81-4357-a81d-449320a7a26b",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.topic }}_Report_{{ $json.date }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1vEgl94VI6emlw6OHdL4yLqEYJU9MyXyJ",
+          "mode": "list",
+          "cachedResultName": "Research Reports",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1vEgl94VI6emlw6OHdL4yLqEYJU9MyXyJ"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1696,
+        -96
+      ],
+      "id": "7b19ea6c-81ab-45ec-896f-c6f818cb9d44",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "PTm3f0sm8idyMRcH",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "affanshaxx091@gmail.com",
+        "subject": "=Your Research Report: {{ $('Webhook').item.json.body.topic }}",
+        "message": "=<p>Hi,</p>\n\n<p>Your research report on \"<strong>{{ $('Webhook').item.json.body.topic }}</strong>\" is ready!</p>\n\n<p><strong>Here's a quick summary:</strong></p>\n{{ (() => { const t = $('Basic LLM Chain').item.json.text.replace(/#{1,6}\\s/g, '').replace(/\\*\\*/g, '').replace(/Executive Summary/i, '').split('\\n').filter(line => line.trim() !== '').slice(1).join(' ').trim(); const cut = t.slice(0, 400); const lastPeriod = cut.lastIndexOf('.'); return lastPeriod > 0 ? cut.slice(0, lastPeriod + 1) : cut; })() }}\n<p>The full detailed report is attached as a PDF, and has also been saved to your Google Drive in the \"Research Reports\" folder.</p>\n\n<p>Best regards,<br>\nAI Research Agent</p>",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "=data"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        176
+      ],
+      "id": "4834dc60-7955-44bf-8adb-fe9390ea456e",
+      "name": "Send a message",
+      "webhookId": "6de31638-bf09-447b-baa4-3e019c77d7ed",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "IwKuGJyE1RCTMQkz",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst combined = {\n  topic: items[0].json.topic || '',\n  email: items[0].json.email || '',\n  format: items[0].json.format || '',\n  source1: items[0]?.json?.content || 'No content available',\n  source2: items[1]?.json?.content || 'No content available',\n  source3: items[2]?.json?.content || 'No content available',\n};\n\nreturn [{ json: combined }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        208
+      ],
+      "id": "2113ada8-6f6b-4bed-b242-ba6dbd7b345c",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pdfshift.io/v3/convert/pdf",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "source",
+              "value": "={{ $json.htmlContent }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1488,
+        -96
+      ],
+      "id": "d8d202db-4bf1-4d8f-bdd8-37e7f8531fc3",
+      "name": "HTTP Request2",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "8dNZ8gMXK4jSdUXW",
+          "name": "Unnamed credential"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "88e79741-56f1-49cc-ab6f-930c8a489deb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "774f0c02375b5dd42d17d768f381a90a2dcdefb4a989b55d4a83cb4001287227"
+  },
+  "nodeGroups": [],
+  "id": "JnAKC5WRLJPJ1QZv",
+  "tags": []
+}

@@ -1,0 +1,644 @@
+{
+  "name": "AI Support Ticket Manager",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "support-ticket",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -160,
+        -48
+      ],
+      "id": "f5f91077-50ec-4274-a1d6-33ae494f4d61",
+      "name": "Webhook",
+      "webhookId": "c7a980cc-e023-4202-82c7-c642cd75eb17"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f01ddb2e-bb13-4a06-af28-95d439810992",
+              "leftValue": "={{ $json.body.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "20a45afd-1915-46c5-b67a-7163d455947e",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "e43c73c7-8b2b-4294-be2a-48cf235bd301",
+              "leftValue": "={{ $json.body.subject }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "2dff81b3-75a7-43d2-b09e-bb384379d492",
+              "leftValue": "={{ $json.body.message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        48,
+        -48
+      ],
+      "id": "7c23954c-c9c2-4a75-9c0c-cc985ec34bfb",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a customer support ticket analyzer. Analyze the following support request and return ONLY a valid JSON object.\n\nCustomer Name: {{ $('Webhook').item.json.body.name }}\nSubject: {{ $('Webhook').item.json.body.subject }}\nMessage: {{ $('Webhook').item.json.body.message }}\n\nReturn ONLY this JSON with no explanation, no markdown, no code blocks:\n{\n  \"category\": \"Technical Issue\",\n  \"priority\": \"High\",\n  \"sentiment\": \"Frustrated\",\n  \"summary\": \"One line summary here\"\n}\n\nCategory must be one of: Technical Issue, Billing, Feature Request, Bug Report, General Inquiry\nPriority must be one of: High, Medium, Low\nSentiment must be one of: Happy, Neutral, Frustrated, Angry",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        256,
+        -80
+      ],
+      "id": "8f4306d0-3675-46da-883f-36809186efdf",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiText = $input.first().json.text;\nconst cleaned = aiText.replace(/```json|```/g, '').trim();\nconst parsed = JSON.parse(cleaned);\n\nconst ticketId = 'TKT-' + Date.now();\n\nreturn [{\n  json: {\n    ticketId: ticketId,\n    name: $('Webhook').first().json.body.name,\n    email: $('Webhook').first().json.body.email,\n    subject: $('Webhook').first().json.body.subject,\n    message: $('Webhook').first().json.body.message,\n    category: parsed.category,\n    priority: parsed.priority,\n    sentiment: parsed.sentiment,\n    summary: parsed.summary,\n    status: 'Open',\n    dateCreated: new Date().toLocaleDateString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        -64
+      ],
+      "id": "50c0ee88-019b-4da8-afa2-b6226ce379e2",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "output": "={{ $json.category === 'Technical Issue' ? 0 : $json.category === 'Billing' ? 1 : $json.category === 'Feature Request' ? 2 : 3 }}"
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        736,
+        -80
+      ],
+      "id": "c480fc6b-4389-439d-8868-86810eadc786",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0547de35-5a9d-4def-93dc-6952bc295a85",
+              "name": "assignedTeam",
+              "value": "Technical Support",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        -192
+      ],
+      "id": "a9740038-1869-4baf-8e57-fd45fe04ea8d",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8ed4fb98-77f7-4260-919c-09bad4c64b46",
+              "name": "assignedTeam",
+              "value": "Billing Team",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        -32
+      ],
+      "id": "87938343-51f2-4ac9-b657-9083aa2c3f11",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5521cb88-7c2a-4c6d-a677-601363b23790",
+              "name": "assignedTeam",
+              "value": "Sales Team",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        128
+      ],
+      "id": "741b975c-c069-4fb3-8fbc-3ebc389b82c8",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5ed0e3a5-8b08-4719-a97a-c789704cf71b",
+              "name": "assignedTeam",
+              "value": "General Support",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        272
+      ],
+      "id": "15458f0d-4e4d-4376-9679-f753b256b589",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1V_ZWdRNp85xpIH0RrDJvOJ_6iuliQEovuxylHjqKkm0",
+          "mode": "list",
+          "cachedResultName": "Task 2 ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1V_ZWdRNp85xpIH0RrDJvOJ_6iuliQEovuxylHjqKkm0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1V_ZWdRNp85xpIH0RrDJvOJ_6iuliQEovuxylHjqKkm0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "assignedTeam": "={{ $json.assignedTeam }}",
+            "ticketId": "={{ $('Code in JavaScript').item.json.ticketId }}",
+            "name": "={{ $('Code in JavaScript').item.json.name }}",
+            "email": "={{ $('Code in JavaScript').item.json.email }}",
+            "subject": "={{ $('Code in JavaScript').item.json.subject }}",
+            "message": "={{ $('Code in JavaScript').item.json.message }}",
+            "category": "={{ $('Code in JavaScript').item.json.category }}",
+            "priority": "={{ $('Code in JavaScript').item.json.priority }}",
+            "sentiment": "={{ $('Code in JavaScript').item.json.sentiment }}",
+            "summary": "={{ $('Code in JavaScript').item.json.summary }}",
+            "status": "={{ $('Code in JavaScript').item.json.status }}",
+            "dateCreated": "={{ $('Code in JavaScript').item.json.dateCreated }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticketId",
+              "displayName": "ticketId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sentiment",
+              "displayName": "sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "dateCreated",
+              "displayName": "dateCreated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "assignedTeam",
+              "displayName": "assignedTeam",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1200,
+        -192
+      ],
+      "id": "f5f21028-5e2c-468e-95a8-40f9130f8329",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "khEjwyEjxaGOuB1G",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "affanshaxx091@gmail.com",
+        "subject": "=We received your request - {{ $json.ticketId }}",
+        "emailType": "text",
+        "message": "=Hi {{ $json.name }},  Thank you for contacting us. We have received your support request.  Ticket ID: {{ $json.ticketId }} Subject: {{ $json.subject }} Priority: {{ $json.priority }}  Our {{ $json.assignedTeam }} will get back to you shortly.  Best regards, Support Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        -176
+      ],
+      "id": "ee154151-fe7b-439e-a4ee-94629927e20e",
+      "name": "Send a message",
+      "webhookId": "21db91d9-4bcb-4bea-ad1b-82864715ace1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "IwKuGJyE1RCTMQkz",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        272,
+        128
+      ],
+      "id": "434af41b-3d4e-48d9-b3f6-768232d71a22",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "argXpWvfvup6AWZx",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.assignedTeam === 'Technical Support' ? '#technical-support' : $json.assignedTeam === 'Billing Team' ? '#billing-team' : $json.assignedTeam === 'Sales Team' ? '#sales-team' : '#general-support' }}",
+          "mode": "id"
+        },
+        "text": "=🎫 New Support Ticket\n\nTicket ID: {{ $('Code in JavaScript').item.json.ticketId }}\nCustomer: {{ $('Code in JavaScript').item.json.name }}\nSubject: {{ $('Code in JavaScript').item.json.subject }}\nCategory: {{ $('Code in JavaScript').item.json.category }}\nPriority: {{ $('Code in JavaScript').item.json.priority }}\nSentiment: {{ $('Code in JavaScript').item.json.sentiment }}\nSummary: {{ $('Code in JavaScript').item.json.summary }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        1568,
+        -176
+      ],
+      "id": "8a6c84c4-d464-4f7c-b601-819982afa436",
+      "name": "Send a message1",
+      "webhookId": "17014e9c-05d6-4f4e-a1dd-151d6693568d",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "KjaQ8tSvTbc7Duga",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "d1db36b6-3384-439c-9099-d58225ebd013",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "774f0c02375b5dd42d17d768f381a90a2dcdefb4a989b55d4a83cb4001287227"
+  },
+  "nodeGroups": [],
+  "id": "wBbYAytriBS4Drmf",
+  "tags": []
+}

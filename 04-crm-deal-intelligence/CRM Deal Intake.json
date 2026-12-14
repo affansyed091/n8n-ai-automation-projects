@@ -1,0 +1,262 @@
+{
+  "name": "CRM Deal Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-deal",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -592,
+        -96
+      ],
+      "id": "b270b3be-b96b-4116-afdb-e5c2d03386ab",
+      "name": "Webhook",
+      "webhookId": "b78752a2-e3ad-4ad9-b819-eaf192b2843d"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "753d318a-56eb-4d9a-9314-931283c428c7",
+              "leftValue": "={{ $json.body.contactName }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "32895e68-f295-4526-b15c-b9b59e70e1f1",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "2fbdddb1-d9b1-4553-8898-abc32a6bc9e6",
+              "leftValue": "={{ $json.body.dealValue }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -384,
+        -96
+      ],
+      "id": "2ef406dd-6972-4bb6-956e-5a18e56d82bb",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a sales pipeline analyst. Evaluate this new deal and return ONLY valid JSON, no markdown.\n\nContact: {{ $('Webhook').item.json.body.contactName }}\nCompany: {{ $('Webhook').item.json.body.company }}\nDeal Value: {{ $('Webhook').item.json.body.dealValue }}\nStage: {{ $('Webhook').item.json.body.stage }}\nNotes: {{ $('Webhook').item.json.body.notes }}\n\nReturn this JSON:\n\n{\n  \"riskLevel\": \"Healthy\",\n  \"suggestedNextAction\": \"one specific, actionable next step for the sales rep\"\n}\n\nriskLevel must be exactly one of: Healthy, At Risk, Going Cold\nNew deals with clear intent signals should be Healthy.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -160,
+        -160
+      ],
+      "id": "20e7b800-179b-471c-942d-e148d61c234f",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "dbe30b76-afd3-4d35-a3bf-44fdd549fd84",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "kRXegPj6KFq91CRx",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiText = $input.first().json.text;\nconst cleaned = aiText.replace(/```json|```/g, '').trim();\nconst parsed = JSON.parse(cleaned);\nconst body = $('Webhook').first().json.body;\nconst today = new Date().toISOString().split('T')[0];\n\nreturn [{\n  json: {\n    dealId: `DEAL-${Date.now()}`,\n    contactName: body.contactName,\n    email: body.email,\n    company: body.company,\n    dealValue: body.dealValue,\n    stage: body.stage,\n    notes: body.notes,\n    lastContactDate: today,\n    riskLevel: parsed.riskLevel,\n    suggestedNextAction: parsed.suggestedNextAction,\n    repEmail: body.repEmail,\n    dateCreated: today,\n    stageHistory: `${today}: Created at stage \"${body.stage}\"`\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        -160
+      ],
+      "id": "237837c6-2488-4462-ae97-b394c584b9d5",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "resource": "base",
+        "operation": "getSchema",
+        "base": {
+          "__rl": true,
+          "value": "appyI2SDD8rXj6ZFe",
+          "mode": "list",
+          "cachedResultName": "Deal Pipeline CRM",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe"
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        -160
+      ],
+      "id": "a4a8f487-3e12-4146-b253-60c31ad665ad",
+      "name": "Get base schema",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ebcJwocElYmFNOKz",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BGM2R0QUE",
+          "mode": "list",
+          "cachedResultName": "new-deals"
+        },
+        "text": "=💼 New deal added to pipeline  Contact: {{ $('Code in JavaScript').item.json.contactName }} ({{ $('Code in JavaScript').item.json.company }}) Value: ${{ $('Code in JavaScript').item.json.dealValue }} Stage: {{ $('Code in JavaScript').item.json.stage }} Risk: {{ $('Code in JavaScript').item.json.riskLevel }}  Suggested next step: {{ $('Code in JavaScript').item.json.suggestedNextAction }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        608,
+        -160
+      ],
+      "id": "309ed04a-2864-4dcf-9444-22ca9392e326",
+      "name": "Send a message",
+      "webhookId": "d9613c57-cef4-4bbe-923f-aaeda4992bd5",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "vSFruepgfaZg0ZTo",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get base schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get base schema": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "cc5ae8ba-823a-45b4-9d4f-9b522469077b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3697afb7181098afa56e7c4f802748cc0f528c3b5c46d8ca93ec809506f37ac4"
+  },
+  "nodeGroups": [],
+  "id": "KWYu2ZhyfheHQOjS",
+  "tags": []
+}

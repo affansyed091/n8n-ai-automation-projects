@@ -1,0 +1,310 @@
+{
+  "name": "Weekly Pipeline Forecast",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "db429312-d860-4b96-a05d-3d78f10578f8",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appyI2SDD8rXj6ZFe",
+          "mode": "list",
+          "cachedResultName": "Deal Pipeline CRM",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbleCqsX1CA82wHVR",
+          "mode": "list",
+          "cachedResultName": "Deals",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe/tbleCqsX1CA82wHVR"
+        },
+        "filterByFormula": "AND({Stage} != 'Closed Won', {Stage} != 'Closed Lost')",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e2ccc9c5-bbac-438d-a3e6-97e0e8dd1b2e",
+      "name": "Search records",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ebcJwocElYmFNOKz",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const deals = $input.all().map(item => item.json.fields);\n\nconst totalValue = deals.reduce((sum, d) => sum + (d['Deal Value'] || 0), 0);\nconst byStage = {};\nconst byRisk = {};\n\ndeals.forEach(d => {\n  byStage[d.Stage] = (byStage[d.Stage] || 0) + 1;\n  byRisk[d['Risk Level']] = (byRisk[d['Risk Level']] || 0) + 1;\n});\n\nreturn [{\n  json: {\n    totalValue,\n    dealCount: deals.length,\n    byStage: JSON.stringify(byStage),\n    byRisk: JSON.stringify(byRisk),\n    dealsRaw: JSON.stringify(deals.map(d => ({\n      contact: d['Contact Name'],\n      company: d['Company'],\n      value: d['Deal Value'],\n      stage: d['Stage'],\n      risk: d['Risk Level']\n    })))\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "6c599279-a1aa-4fca-bdbc-64bb1442b7ca",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a sales operations manager creating a weekly pipeline forecast.\n\nTotal pipeline value: ${{ $json.totalValue }}\nNumber of open deals: {{ $json.dealCount }}\nDeals by stage: {{ $json.byStage }}\nDeals by risk level: {{ $json.byRisk }}\nFull deal list: {{ $json.dealsRaw }}\n\nWrite a professional forecast report including:\n1. Executive summary of pipeline health\n2. Deals likely to close this month (based on stage)\n3. Deals at risk that need immediate attention\n4. 2-3 specific, actionable recommendations for the sales team\n\nKeep it concise and business-focused, under 400 words.\nIMPORTANT: If a deal has \"Going Cold\" or \"At Risk\" status, do NOT list it under \"Deals Likely to Close\" even if its stage suggests it's close to closing — a stale deal should be flagged as at-risk regardless of stage, not treated as a near-certain close. Only list deals as \"likely to close\" if they are Healthy AND in Proposal/Negotiation stage.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        624,
+        0
+      ],
+      "id": "3ae0fbfa-3d59-4a03-8ee8-08eb385b14af",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        624,
+        192
+      ],
+      "id": "f7780097-4b7c-4a4e-b46e-a821e66cafee",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "kRXegPj6KFq91CRx",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appyI2SDD8rXj6ZFe",
+          "mode": "list",
+          "cachedResultName": "Deal Pipeline CRM",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblvKKjNKdvqPfYDZ",
+          "mode": "list",
+          "cachedResultName": "Forecast",
+          "cachedResultUrl": "https://airtable.com/appyI2SDD8rXj6ZFe/tblvKKjNKdvqPfYDZ"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Week Of": "={{ $now.format('yyyy-MM-dd') }}",
+            "Total Pipeline Value": "={{ $('Code in JavaScript').item.json.totalValue }}",
+            "Forecast Summary": "={{ $json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Week Of",
+              "displayName": "Week Of",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Total Pipeline Value",
+              "displayName": "Total Pipeline Value",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Forecast Summary",
+              "displayName": "Forecast Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Recommendations",
+              "displayName": "Recommendations",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        0
+      ],
+      "id": "6c2f722c-661a-4141-abc5-228090a22b1d",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "ebcJwocElYmFNOKz",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "affanshaxx091@gmail.com",
+        "subject": "=Weekly Pipeline Forecast — {{ $now.format('MMM dd, yyyy') }}",
+        "message": "=<h2>Weekly Pipeline Forecast</h2>\n<p><strong>Total pipeline value:</strong> ${{ $('Code in JavaScript').item.json.totalValue }}</p>\n<p><strong>Open deals:</strong> {{ $('Code in JavaScript').item.json.dealCount }}</p>\n<hr>\n<div>{{ $('Basic LLM Chain').item.json.text.replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>').replace(/\\n/g, '<br>') }}</div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "0439b5df-a694-4120-b1c1-82706300ea73",
+      "name": "Send a message",
+      "webhookId": "7ee70b40-edf6-4343-8f1a-6ea8d773bdc4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MzScDJSD1N1kWTVK",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "32385f85-251b-46c5-b057-ae66e06140a9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3697afb7181098afa56e7c4f802748cc0f528c3b5c46d8ca93ec809506f37ac4"
+  },
+  "nodeGroups": [],
+  "id": "K4X2aU5MEMgR0YiG",
+  "tags": []
+}
